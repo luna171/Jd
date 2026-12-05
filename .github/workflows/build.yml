@@ -1,0 +1,26 @@
+name: Build APK
+on: [workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: unzip -q ChessAIOverlay-source.zip
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: 8.7 }
+      - name: Get Stockfish
+        working-directory: ChessAIOverlay
+        run: |
+          curl -L -o sf.tar https://github.com/official-stockfish/Stockfish/releases/download/sf_17.1/stockfish-android-armv8.tar
+          tar -xf sf.tar
+          cp "$(find . -type f -name 'stockfish-android-armv8' | head -1)" app/src/main/jniLibs/arm64-v8a/libstockfish.so
+          chmod +x app/src/main/jniLibs/arm64-v8a/libstockfish.so
+      - run: gradle assembleDebug
+        working-directory: ChessAIOverlay
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ChessAI-debug-apk
+          path: ChessAIOverlay/app/build/outputs/apk/debug/app-debug.apk
